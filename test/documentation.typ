@@ -1,11 +1,11 @@
-#import "../pkg/scoryst.typ": score, pages, version, convert, available-options, render-blocks
+#import "../pkg/scoryst.typ": score, pages, version, convert, available-options, music-blocks
 #import "@preview/zebraw:0.6.1": *
 #set page(width: 210mm, height: 297mm, margin: 15mm)
 #set text(size: 11pt)
 #show link: it => underline(text(fill: rgb("#1a5fb4"), it))
 
 // Example helper: shows code then rendered output with minimal spacing
-#let doc-scope = (score: score, pages: pages, read: read, convert: convert, version: version, render-blocks: render-blocks)
+#let doc-scope = (score: score, pages: pages, read: read, convert: convert, version: version, music-blocks: music-blocks, available-options: available-options)
 #show raw.where(lang: "example"): it => {
   let code = it.text
   zebraw(numbering: false, raw(block: true, lang: "typst", code))
@@ -64,13 +64,13 @@ Render inline ABC notation:
 #score("X:1\nM:4/4\nK:C\nCDEF|GABc|")
 ````
 
-Or enable the `render-blocks` show rule and write music directly in fenced code
+Or enable the `music-blocks` show rule and write music directly in fenced code
 blocks (`abc`, `musicxml`, `mei`, `humdrum`/`kern`, `esac`, `pae`, `volpiano`,
 `cmme`):
 
 ````example
-#import "../pkg/scoryst.typ": render-blocks
-#show: render-blocks
+#import "../pkg/scoryst.typ": music-blocks
+#show: music-blocks
 
 ```abc
 X:1
@@ -82,27 +82,86 @@ EEFG|GFED|CCDE|D2C2|
 ```
 ````
 
+#pagebreak()
+
 = API Reference
+
+Every public function, importable from the package:
+
+```typst
+#import "@preview/scoryst:0.2.0": score, pages, version, convert, music-blocks, available-options
+```
+
+In the rendering functions, `data` is a string in any supported format
+(auto-detected) and `options` is an optional Verovio option dictionary.
 
 == `score`
 
+Render music notation to an SVG image (`-> content`).
+
 ```typst
 #score(
-  data,             // string: music (ABC, MusicXML, MEI, Humdrum, EsAC, PAE, Volpiano, CMME)
-  options: none,    // dictionary: verovio options
-  page: 1,          // int: page number to render
-  ..args,           // forwarded to Typst's image() (width, height, fit, alt)
+  data,             // music: ABC, MusicXML, MEI, Humdrum, EsAC, PAE, Volpiano, CMME
+  options: none,    // dictionary: Verovio options
+  page: 1,          // int: page to render (see `pages`)
+  ..args,           // forwarded to image(): width, height, fit, alt, …
 )
 ```
 
 == `pages`
 
+The number of pages the document renders to (`-> int`), to loop over a
+multi-page score:
+
 ```typst
-#let n = pages(data, options: none)
+#for p in range(1, pages(data) + 1) { score(data, page: p) }
 ```
 
-Returns the number of pages for the given music data and options.
-Useful to loop over pages of a multi-page score.
+== `version`
+
+The bundled Verovio version string, e.g. `"6.3.0"` (`-> str`).
+
+```typst
+Powered by Verovio #version()
+```
+
+== `convert`
+
+Transcode notation to another format (`-> str`): `to` is `"mei"` (canonical MEI)
+or `"pae"` (Plaine & Easie). Output is shown in the Format Conversion section.
+
+```typst
+#convert(data, to: "mei", options: none)
+```
+
+== `music-blocks`
+
+The easiest way to embed music: a show rule that turns fenced code blocks into
+rendered scores, so you write notation directly in the document. The fence
+language picks the format — `abc`, `musicxml`, `mei`, `humdrum`/`kern`, `esac`,
+`pae`, `volpiano`, or `cmme` (`-> content`).
+
+````typst
+#show: music-blocks   // enable; use .with(options: …) to set block defaults
+
+```abc
+X:1
+K:C
+CDEF|GABc|
+```
+````
+
+== `available-options`
+
+Verovio's full option catalogue as a nested `dictionary` (`-> dictionary`), read
+from the bundled engine at compile time. `groups` maps each group id to a record
+with a `name` and an `options` dictionary; every option carries `title`,
+`description`, `type`, and `default` — the option tables in this document are
+generated from it.
+
+```typst
+#available-options().groups.at("1-general").options.scale
+```
 
 #pagebreak()
 
@@ -359,8 +418,10 @@ Verovio renders from). MEI is verbose, so here are its first lines:
 
 *v0.2.0 — 2026-09-01*
 - Upgraded to Verovio 6.3.0.
-- New API: `version()`, `convert()` (to MEI or PAE), and `available-options()`.
-- The Verovio options reference is now generated from `available-options()`.
+- New API: `version()`, `convert()` (to MEI or PAE), `available-options()`, and
+  the `music-blocks` show rule for rendering fenced music code blocks.
+- Input format is now auto-detected (including Volpiano); `input-from` is only
+  needed to override detection.
 
 *v0.1.3 — 2026-06-21*
 - WASM-safety patches for exception-raising Verovio code paths (including the tuning library).

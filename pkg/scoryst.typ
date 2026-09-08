@@ -122,13 +122,13 @@
 
 /// Show-rule helper: auto-render fenced code blocks whose language is a
 /// supported notation format (`abc`, `musicxml`, `mei`, `humdrum`/`kern`,
-/// `esac`, `pae`, `volpiano`, `cmme`). Use as `#show: scoryst.render-blocks`, or
-/// with options: `#show: scoryst.render-blocks.with(options: (font: "Bravura"))`.
+/// `esac`, `pae`, `volpiano`, `cmme`). Use as `#show: scoryst.music-blocks`, or
+/// with options: `#show: scoryst.music-blocks.with(options: (font: "Bravura"))`.
 ///
 /// - options (dictionary): Default Verovio options for rendered blocks (optional).
 /// - body (content): Content the show rule is applied to.
 /// -> content
-#let render-blocks(options: none, body) = {
+#let music-blocks(options: none, body) = {
   let langs = (
     abc: "abc", musicxml: "musicxml", mei: "mei", humdrum: "humdrum",
     kern: "humdrum", esac: "esac", pae: "pae", volpiano: "volpiano", cmme: "cmme",

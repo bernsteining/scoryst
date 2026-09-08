@@ -12,16 +12,14 @@ A Typst plugin to render music notation from multiple formats using
 ## Features
 
 - **8 input formats**: [ABC](https://en.wikipedia.org/wiki/ABC_notation), [MusicXML](https://en.wikipedia.org/wiki/MusicXML), [MEI](https://music-encoding.org/), [Humdrum](https://wiki.ccarh.org/images/6/6e/Humdrum-File-Format.pdf), [EsAC](https://wiki.ccarh.org/wiki/EsAC), [PAE](https://www.iaml.info/plaine-easie-code/), [Volpiano](https://cantusdatabase.org/static/documents/2.%20Volpiano%20Protocols.pdf), [CMME](https://www.cmme.org/)
-- **Automatic format detection**: all 8 formats are detected from the data
+- **Automatic format detection**: the input format is inferred from the data
 - **5 [SMuFL](https://www.smufl.org/)-compliant music fonts**: Leipzig (default), Bravura, Gootville, Leland, Petaluma
 - **Full Verovio options**: scale, font, page layout, and all
   [toolkit options](https://book.verovio.org/toolkit-reference/toolkit-options.html)
 
-Check the [documentation](https://github.com/bernsteining/scoryst/blob/master/test/documentation.pdf) for a full demonstration with examples.
-
 ## Example
 
-Code in, engraved score out (formats are auto-detected):
+Code in, engraved score out:
 
 ```typ
 #score("X:1\nT:Ode to Joy\nM:4/4\nK:C\nEEFG|GFED|CCDE|E2D2|")
@@ -33,33 +31,35 @@ for every feature with rendered examples.
 
 ## Usage
 
-Some formats are too verbose to write inline here, so only compact formats are written inline here.
+All formats are auto-detected; pass `options: (input-from: "abc")` to enforce a
+specific one. Compact formats can be written inline, verbose ones loaded with
+`read()`.
 
 ```typst
 #import "@preview/scoryst:0.2.0": score, pages
 
-// ABC notation (auto-detected)
+// ABC notation
 #score("X:1\nM:4/4\nK:C\nCDEF|GABc|")
 
-// MusicXML (auto-detected)
+// MusicXML
 #score(read("adagio.xml"))
 
-// MEI (auto-detected)
+// MEI
 #score(read("schubert.mei"))
 
-// Humdrum (auto-detected)
+// Humdrum
 #score(read("sample-humdrum.krn"))
 
-// EsAC - Essen Associative Code (auto-detected)
+// EsAC — Essen Associative Code
 #score(read("hildebrandslied.esac"))
 
-// PAE - Plaine & Easie Code (auto-detected)
+// PAE — Plaine & Easie Code
 #score("@clef:G-2\n@keysig:\n@timesig:4/4\n@data:''4CDEF/GABc")
 
-// Volpiano (auto-detected)
+// Volpiano
 #score("1---g--h-ij---hgf--g--hg---k--lk--k7")
 
-// CMME (auto-detected)
+// CMME
 #score(read("cmme.xml"))
 
 // Change font
@@ -78,11 +78,11 @@ Some formats are too verbose to write inline here, so only compact formats are w
 #let pae = convert(read("adagio.xml"), to: "pae") // -> Plaine & Easie
 
 // Auto-render fenced code blocks of any supported format
-#import "@preview/scoryst:0.2.0": render-blocks
-#show: render-blocks
+#import "@preview/scoryst:0.2.0": music-blocks
+#show: music-blocks
 ```
 
-Once `render-blocks` is enabled, a fenced block in a supported language
+Once `music-blocks` is enabled, a fenced block in a supported language
 renders directly as a score:
 
 ````typ
@@ -121,11 +121,11 @@ category, each option carrying its `title`, `description`, `type`, and
 
 Returns the bundled Verovio version string (e.g. `"6.3.0"`).
 
-**`render-blocks(options: none, body)`** (show rule)
+**`music-blocks(options: none, body)`** (show rule)
 
 Renders any fenced code block **tagged with a notation format as its language**
-directly as a score. Enable it once with `#show: scoryst.render-blocks` (or, with
-default options, `#show: scoryst.render-blocks.with(options: (font: "Bravura"))`).
+directly as a score. Enable it once with `#show: scoryst.music-blocks` (or, with
+default options, `#show: scoryst.music-blocks.with(options: (font: "Bravura"))`).
 
 The language tag selects the block and sets the format:
 
@@ -140,9 +140,7 @@ The language tag selects the block and sets the format:
 | ` ```volpiano ` | Volpiano |
 | ` ```cmme ` | CMME |
 
-Blocks in any other language are left untouched. (This is separate from the
-automatic format detection used by `score` — here the fence language names the
-format explicitly.)
+Blocks in any other language are left untouched.
 
 ### Verovio Options
 
@@ -150,10 +148,10 @@ Options are passed as a Typst dictionary and map directly to
 [Verovio's toolkit options](https://book.verovio.org/toolkit-reference/toolkit-options.html).
 Both kebab-case and camelCase keys are accepted (e.g. `adjust-page-height` or `adjustPageHeight`).
 
-The full option catalogue from the bundled Verovio follows (command-line-only options omitted), shown in camelCase.
-
 <details>
-<summary><b>Full Verovio option catalogue</b> (212 options)</summary>
+<summary><b>Full Verovio option catalogue</b> (212 options, from the bundled version)</summary>
+
+Command-line-only options are omitted; keys are shown in camelCase.
 
 #### Base short options
 
