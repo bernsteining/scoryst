@@ -71,11 +71,27 @@ static void send_error(const char *prefix, void *tk) {
     free(msg);
 }
 
+/* Static constructors (linker-synthesized). With --no-entry, emscripten only
+ * runs them from the exported `_initialize`, which Typst never calls. Without
+ * them every non-constant global stays zero-filled: Verovio's static option
+ * value tables (Option::s_breaks, ...) are then broken std::maps, and
+ * OptionIntMap::SetValue(string) walks garbage until it traps or hangs. */
+extern "C" void __wasm_call_ctors(void);
+
+static bool g_initialized = false;
+
+static void ensure_initialized() {
+    if (g_initialized) return;
+    g_initialized = true;
+    __wasm_call_ctors();
+}
+
 /* Fresh toolkit per render — eliminates state leaking between renders.
  * Binary font loading makes construction instant (no XML parsing). */
 static void *g_toolkit = nullptr;
 
 static void *get_toolkit() {
+    ensure_initialized();
     if (g_toolkit) {
         vrvToolkit_destructor(g_toolkit);
     }
@@ -123,6 +139,7 @@ static bool load_music(void *tk, const char *music_data, const char *options,
  */
 extern "C" EMSCRIPTEN_KEEPALIVE
 int render(int music_len, int options_len) {
+    ensure_initialized();
     char *buf = (char *)malloc(music_len + options_len + 2);
     if (!buf) { send_result("allocation failed"); return 1; }
 
@@ -149,6 +166,7 @@ int render(int music_len, int options_len) {
  */
 extern "C" EMSCRIPTEN_KEEPALIVE
 int render_page(int music_len, int options_len, int page_str_len) {
+    ensure_initialized();
     int total = music_len + options_len + page_str_len;
     char *buf = (char *)malloc(total + 3);
     if (!buf) { send_result("allocation failed"); return 1; }
@@ -192,6 +210,7 @@ int render_page(int music_len, int options_len, int page_str_len) {
  */
 extern "C" EMSCRIPTEN_KEEPALIVE
 int page_count(int music_len, int options_len) {
+    ensure_initialized();
     char *buf = (char *)malloc(music_len + options_len + 2);
     if (!buf) { send_result("allocation failed"); return 1; }
 
@@ -220,6 +239,7 @@ int page_count(int music_len, int options_len) {
  */
 extern "C" EMSCRIPTEN_KEEPALIVE
 int version() {
+    ensure_initialized();
     void *tk = get_toolkit();
     if (!tk) { send_result("failed to initialize verovio toolkit"); return 1; }
     send_result(vrvToolkit_getVersion(tk));
@@ -232,6 +252,7 @@ int version() {
  */
 extern "C" EMSCRIPTEN_KEEPALIVE
 int available_options() {
+    ensure_initialized();
     void *tk = get_toolkit();
     if (!tk) { send_result("failed to initialize verovio toolkit"); return 1; }
     send_result(vrvToolkit_getAvailableOptions(tk));
@@ -244,6 +265,7 @@ int available_options() {
  */
 extern "C" EMSCRIPTEN_KEEPALIVE
 int convert(int music_len, int options_len, int fmt_len) {
+    ensure_initialized();
     int total = music_len + options_len + fmt_len;
     char *buf = (char *)malloc(total + 3);
     if (!buf) { send_result("allocation failed"); return 1; }
